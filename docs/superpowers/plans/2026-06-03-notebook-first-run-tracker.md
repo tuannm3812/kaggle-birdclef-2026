@@ -22,7 +22,7 @@ dependencies.
 - Create `docs/runs/runs.csv`: append-only Kaggle notebook execution ledger.
 - Create `docs/runs/submissions.csv`: protected leaderboard result ledger seeded
   with known scores.
-- Create `notebooks/metadata/13_onnx_perch_sed_temporal_residual.kernel-metadata.json`:
+- Create `notebooks/metadata/13_onnx_perch_sed_temporal_residual/kernel-metadata.json`:
   Kaggle CLI metadata for the active notebook.
 - Create `tools/kaggle_runs/__init__.py`: marks the helper package.
 - Create `tools/kaggle_runs/common.py`: shared constants, path validation, CSV
@@ -142,7 +142,7 @@ git commit -m "Add Kaggle run tracker records"
 ## Task 2: Add Active Notebook Kaggle Metadata
 
 **Files:**
-- Create: `notebooks/metadata/13_onnx_perch_sed_temporal_residual.kernel-metadata.json`
+- Create: `notebooks/metadata/13_onnx_perch_sed_temporal_residual/kernel-metadata.json`
 
 - [ ] **Step 1: Create metadata directory and file**
 
@@ -175,7 +175,7 @@ python3 - <<'PY'
 import json
 from pathlib import Path
 
-metadata = Path("notebooks/metadata/13_onnx_perch_sed_temporal_residual.kernel-metadata.json")
+metadata = Path("notebooks/metadata/13_onnx_perch_sed_temporal_residual/kernel-metadata.json")
 data = json.loads(metadata.read_text())
 notebook = (metadata.parent / data["code_file"]).resolve()
 assert notebook.exists(), notebook
@@ -189,7 +189,7 @@ Expected: prints the absolute path to notebook `13`.
 - [ ] **Step 3: Commit metadata**
 
 ```bash
-git add notebooks/metadata/13_onnx_perch_sed_temporal_residual.kernel-metadata.json
+git add notebooks/metadata/13_onnx_perch_sed_temporal_residual/kernel-metadata.json
 git commit -m "Add Kaggle metadata for temporal residual notebook"
 ```
 
@@ -469,7 +469,7 @@ class ValidateMetadataTests(unittest.TestCase):
         path = (
             common.REPO_ROOT
             / "notebooks/metadata/"
-            / "13_onnx_perch_sed_temporal_residual.kernel-metadata.json"
+            / "13_onnx_perch_sed_temporal_residual/kernel-metadata.json"
         )
 
         result = common.validate_metadata(path)
@@ -585,13 +585,13 @@ Run:
 
 ```bash
 python3 tools/kaggle_runs/validate_metadata.py \
-  notebooks/metadata/13_onnx_perch_sed_temporal_residual.kernel-metadata.json
+  notebooks/metadata/13_onnx_perch_sed_temporal_residual/kernel-metadata.json
 ```
 
 Expected:
 
 ```text
-Metadata: notebooks/metadata/13_onnx_perch_sed_temporal_residual.kernel-metadata.json
+Metadata: notebooks/metadata/13_onnx_perch_sed_temporal_residual/kernel-metadata.json
 Notebook: notebooks/13_onnx_perch_sed_temporal_residual.ipynb
 Kernel: tuanmnguyen/birdclef-2026-onnx-perch-sed-temporal-residual
 ```
@@ -1044,9 +1044,9 @@ Expected:
 
 ```text
 Notebook: notebooks/13_onnx_perch_sed_temporal_residual.ipynb
-Metadata: notebooks/metadata/13_onnx_perch_sed_temporal_residual.kernel-metadata.json
+Metadata: notebooks/metadata/13_onnx_perch_sed_temporal_residual/kernel-metadata.json
 Kernel: tuanmnguyen/birdclef-2026-onnx-perch-sed-temporal-residual
-Command: kaggle kernels push -p notebooks/metadata
+Command: kaggle kernels push -p notebooks/metadata/13_onnx_perch_sed_temporal_residual
 ```
 
 - [ ] **Step 3: Run full helper test suite**
@@ -1100,7 +1100,7 @@ Add after the active lane table:
 
 ```markdown
 Kaggle CLI metadata for the active notebook lives in
-`notebooks/metadata/13_onnx_perch_sed_temporal_residual.kernel-metadata.json`.
+`notebooks/metadata/13_onnx_perch_sed_temporal_residual/kernel-metadata.json`.
 Record pushes and results in `docs/runs/`.
 ```
 
@@ -1142,13 +1142,13 @@ Run:
 
 ```bash
 python3 tools/kaggle_runs/validate_metadata.py \
-  notebooks/metadata/13_onnx_perch_sed_temporal_residual.kernel-metadata.json
+  notebooks/metadata/13_onnx_perch_sed_temporal_residual/kernel-metadata.json
 ```
 
 Expected:
 
 ```text
-Metadata: notebooks/metadata/13_onnx_perch_sed_temporal_residual.kernel-metadata.json
+Metadata: notebooks/metadata/13_onnx_perch_sed_temporal_residual/kernel-metadata.json
 Notebook: notebooks/13_onnx_perch_sed_temporal_residual.ipynb
 Kernel: tuanmnguyen/birdclef-2026-onnx-perch-sed-temporal-residual
 ```

@@ -45,7 +45,8 @@ The repository remains notebook-first.
 notebooks/
   13_onnx_perch_sed_temporal_residual.ipynb
   metadata/
-    13_onnx_perch_sed_temporal_residual.kernel-metadata.json
+    13_onnx_perch_sed_temporal_residual/
+      kernel-metadata.json
 
 docs/
   runs/
@@ -145,7 +146,7 @@ Expected helper commands:
 
 ```bash
 python tools/kaggle_runs/validate_metadata.py \
-  notebooks/metadata/13_onnx_perch_sed_temporal_residual.kernel-metadata.json
+  notebooks/metadata/13_onnx_perch_sed_temporal_residual/kernel-metadata.json
 
 python tools/kaggle_runs/push_kernel.py \
   notebooks/13_onnx_perch_sed_temporal_residual.ipynb
