@@ -223,6 +223,7 @@ class PushKernelTest(unittest.TestCase):
             "enable_gpu": False,
             "enable_internet": False,
             "dataset_sources": [],
+            "model_sources": [],
             "competition_sources": [],
             "kernel_sources": [],
         }

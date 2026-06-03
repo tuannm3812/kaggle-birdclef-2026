@@ -16,6 +16,27 @@ from tools.kaggle_runs import validate_metadata as validate_metadata_cli
 
 class ValidateMetadataTest(unittest.TestCase):
     def test_valid_metadata_returns_notebook_and_kernel_ref(self) -> None:
+        metadata = common.load_json(
+            "notebooks/metadata/13_onnx_perch_sed_temporal_residual/"
+            "kernel-metadata.json"
+        )
+
+        self.assertEqual(["birdclef-2026"], metadata["competition_sources"])
+        self.assertEqual(
+            {
+                "tuckerarrants/bc2026-distilled-sed-public",
+                "tuckerarrants/perch-v2-no-dft-onnx",
+            },
+            set(metadata["dataset_sources"]),
+        )
+        self.assertEqual(
+            [
+                "google/bird-vocalization-classifier/tensorflow2/"
+                "perch_v2_cpu/1"
+            ],
+            metadata["model_sources"],
+        )
+
         result = common.validate_metadata(
             "notebooks/metadata/13_onnx_perch_sed_temporal_residual/"
             "kernel-metadata.json"
@@ -73,14 +94,43 @@ class ValidateMetadataTest(unittest.TestCase):
             self.write_metadata(
                 metadata_path,
                 code_file="../../test.ipynb",
-                dataset_sources=[123],
+                model_sources=[123],
             )
             notebook_path.parent.mkdir(parents=True, exist_ok=True)
             notebook_path.write_text("{}", encoding="utf-8")
 
             with self.assertRaisesRegex(
                 ValueError,
-                r"dataset_sources\[0\] must be a string",
+                r"model_sources\[0\] must be a string",
+            ):
+                common.validate_metadata(metadata_path)
+
+    def test_active_metadata_missing_required_source_is_rejected(self) -> None:
+        with self.temp_repo_root() as repo_root:
+            metadata_path = (
+                repo_root
+                / "notebooks/metadata/13_onnx_perch_sed_temporal_residual/"
+                "kernel-metadata.json"
+            )
+            notebook_path = (
+                repo_root / "notebooks/13_onnx_perch_sed_temporal_residual.ipynb"
+            )
+            self.write_metadata(
+                metadata_path,
+                code_file="../../13_onnx_perch_sed_temporal_residual.ipynb",
+                dataset_sources=["tuckerarrants/bc2026-distilled-sed-public"],
+                model_sources=[
+                    "google/bird-vocalization-classifier/tensorflow2/"
+                    "perch_v2_cpu/1"
+                ],
+                competition_sources=["birdclef-2026"],
+            )
+            notebook_path.parent.mkdir(parents=True, exist_ok=True)
+            notebook_path.write_text("{}", encoding="utf-8")
+
+            with self.assertRaisesRegex(
+                ValueError,
+                "dataset_sources: tuckerarrants/perch-v2-no-dft-onnx",
             ):
                 common.validate_metadata(metadata_path)
 
@@ -115,6 +165,8 @@ class ValidateMetadataTest(unittest.TestCase):
         code_file: str,
         id: str | None = "tuanmnguyen/test",
         dataset_sources: list[object] | None = None,
+        model_sources: list[object] | None = None,
+        competition_sources: list[object] | None = None,
     ) -> None:
         data: dict[str, object] = {
             "id": id,
@@ -126,7 +178,8 @@ class ValidateMetadataTest(unittest.TestCase):
             "enable_gpu": False,
             "enable_internet": False,
             "dataset_sources": dataset_sources or [],
-            "competition_sources": [],
+            "model_sources": model_sources or [],
+            "competition_sources": competition_sources or [],
             "kernel_sources": [],
         }
         if id is None:

@@ -50,9 +50,28 @@ REQUIRED_METADATA_FIELDS = [
     "enable_gpu",
     "enable_internet",
     "dataset_sources",
+    "model_sources",
     "competition_sources",
     "kernel_sources",
 ]
+
+ACTIVE_NOTEBOOK_METADATA = (
+    Path("notebooks/metadata/13_onnx_perch_sed_temporal_residual")
+    / "kernel-metadata.json"
+)
+
+ACTIVE_NOTEBOOK_REQUIRED_SOURCES = {
+    "dataset_sources": {
+        "tuckerarrants/bc2026-distilled-sed-public",
+        "tuckerarrants/perch-v2-no-dft-onnx",
+    },
+    "model_sources": {
+        "google/bird-vocalization-classifier/tensorflow2/perch_v2_cpu/1",
+    },
+    "competition_sources": {
+        "birdclef-2026",
+    },
+}
 
 DISALLOWED_SUFFIXES = {
     ".aac",
@@ -147,12 +166,13 @@ def validate_metadata(path: Path | str) -> MetadataValidation:
         raise ValueError("language must be 'python'")
     if data["kernel_type"] != "notebook":
         raise ValueError("kernel_type must be 'notebook'")
-    for key in ("dataset_sources", "competition_sources", "kernel_sources"):
-        if not isinstance(data[key], list):
-            raise ValueError(f"{key} must be a list")
-        for index, entry in enumerate(data[key]):
-            if not isinstance(entry, str):
-                raise ValueError(f"{key}[{index}] must be a string")
+    for key in (
+        "dataset_sources",
+        "model_sources",
+        "competition_sources",
+        "kernel_sources",
+    ):
+        validate_source_list(key, data[key])
 
     code_file_path = Path(data["code_file"])
     if code_file_path.is_absolute():
@@ -175,12 +195,40 @@ def validate_metadata(path: Path | str) -> MetadataValidation:
             "metadata path must be "
             "notebooks/metadata/<notebook_stem>/kernel-metadata.json"
         )
+    validate_active_notebook_sources(metadata_path, data)
     ensure_allowed_tracked_paths([metadata_path, notebook_path])
     return MetadataValidation(
         metadata_path=metadata_path,
         notebook_path=notebook_path,
         kernel_ref=str(data["id"]),
     )
+
+
+def validate_source_list(key: str, value: object) -> None:
+    """Validate a Kaggle metadata source field."""
+
+    if not isinstance(value, list):
+        raise ValueError(f"{key} must be a list")
+    for index, entry in enumerate(value):
+        if not isinstance(entry, str):
+            raise ValueError(f"{key}[{index}] must be a string")
+
+
+def validate_active_notebook_sources(metadata_path: Path, data: dict) -> None:
+    """Ensure the active notebook metadata declares every CFG-required input."""
+
+    if metadata_path.resolve().relative_to(REPO_ROOT) != ACTIVE_NOTEBOOK_METADATA:
+        return
+    missing = []
+    for key, required_sources in ACTIVE_NOTEBOOK_REQUIRED_SOURCES.items():
+        present_sources = set(data[key])
+        for source in sorted(required_sources - present_sources):
+            missing.append(f"{key}: {source}")
+    if missing:
+        raise ValueError(
+            "active notebook metadata missing required sources: "
+            f"{', '.join(missing)}"
+        )
 
 
 def ensure_allowed_tracked_paths(paths: Iterable[Path | str]) -> None:

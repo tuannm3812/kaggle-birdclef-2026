@@ -8,7 +8,11 @@
   "enable_gpu": false,
   "enable_internet": false,
   "dataset_sources": [
-    "kaggle/competitions/birdclef-2026"
+    "tuckerarrants/bc2026-distilled-sed-public",
+    "tuckerarrants/perch-v2-no-dft-onnx"
+  ],
+  "model_sources": [
+    "google/bird-vocalization-classifier/tensorflow2/perch_v2_cpu/1"
   ],
   "competition_sources": [
     "birdclef-2026"

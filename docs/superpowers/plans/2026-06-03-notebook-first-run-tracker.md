@@ -150,14 +150,18 @@ git commit -m "Add Kaggle run tracker records"
 {
   "id": "tuanmnguyen/birdclef-2026-onnx-perch-sed-temporal-residual",
   "title": "BirdCLEF+ 2026 ONNX Perch SED Temporal Residual",
-  "code_file": "../13_onnx_perch_sed_temporal_residual.ipynb",
+  "code_file": "../../13_onnx_perch_sed_temporal_residual.ipynb",
   "language": "python",
   "kernel_type": "notebook",
   "is_private": true,
   "enable_gpu": false,
   "enable_internet": false,
   "dataset_sources": [
-    "kaggle/competitions/birdclef-2026"
+    "tuckerarrants/bc2026-distilled-sed-public",
+    "tuckerarrants/perch-v2-no-dft-onnx"
+  ],
+  "model_sources": [
+    "google/bird-vocalization-classifier/tensorflow2/perch_v2_cpu/1"
   ],
   "competition_sources": [
     "birdclef-2026"
@@ -452,13 +456,19 @@ from tools.kaggle_runs import common
 VALID_METADATA = {
     "id": "user/kernel",
     "title": "Valid Kernel",
-    "code_file": "../13_onnx_perch_sed_temporal_residual.ipynb",
+    "code_file": "../../13_onnx_perch_sed_temporal_residual.ipynb",
     "language": "python",
     "kernel_type": "notebook",
     "is_private": True,
     "enable_gpu": False,
     "enable_internet": False,
-    "dataset_sources": ["kaggle/competitions/birdclef-2026"],
+    "dataset_sources": [
+        "tuckerarrants/bc2026-distilled-sed-public",
+        "tuckerarrants/perch-v2-no-dft-onnx",
+    ],
+    "model_sources": [
+        "google/bird-vocalization-classifier/tensorflow2/perch_v2_cpu/1",
+    ],
     "competition_sources": ["birdclef-2026"],
     "kernel_sources": [],
 }
