@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import tempfile
+import sys
 import unittest
+from io import StringIO
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 from tools.kaggle_runs import common
 from tools.kaggle_runs import record_run
@@ -70,6 +73,138 @@ class RecordRunTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "already exists"):
                 record_run.append_submission(self.submission_args())
 
+    def test_cli_update_preserves_omitted_optional_run_fields(self) -> None:
+        with self.temp_repo_root():
+            self.write_notebook()
+            record_run.upsert_run(
+                self.record_args(
+                    purpose="preserve purpose",
+                    outputs="preserve outputs",
+                    notes="preserve notes",
+                )
+            )
+
+            exit_code, stdout, stderr = self.run_cli(
+                "--run-id",
+                "run-001",
+                "--date",
+                "2026-06-03",
+                "--notebook",
+                "notebooks/13_onnx_perch_sed_temporal_residual.ipynb",
+                "--status",
+                "complete",
+                "--public-score",
+                "0.894",
+                "--update",
+            )
+
+            rows = common.read_csv_rows(record_run.RUNS_PATH, common.RUN_COLUMNS)
+
+        self.assertEqual(0, exit_code)
+        self.assertEqual("Recorded run run-001\n", stdout)
+        self.assertEqual("", stderr)
+        self.assertEqual("complete", rows[0]["status"])
+        self.assertEqual("0.894", rows[0]["public_score"])
+        self.assertEqual("preserve purpose", rows[0]["purpose"])
+        self.assertEqual("preserve outputs", rows[0]["outputs"])
+        self.assertEqual("preserve notes", rows[0]["notes"])
+
+    def test_cli_duplicate_submission_does_not_update_run_row(self) -> None:
+        with self.temp_repo_root():
+            self.write_notebook()
+            record_run.upsert_run(self.record_args(status="running"))
+            record_run.append_submission(self.submission_args())
+
+            exit_code, stdout, stderr = self.run_cli(
+                "--run-id",
+                "run-001",
+                "--date",
+                "2026-06-03",
+                "--notebook",
+                "notebooks/13_onnx_perch_sed_temporal_residual.ipynb",
+                "--status",
+                "complete",
+                "--public-score",
+                "0.894",
+                "--update",
+                "--submission-id",
+                "sub-001",
+            )
+
+            run_rows = common.read_csv_rows(record_run.RUNS_PATH, common.RUN_COLUMNS)
+            submission_rows = common.read_csv_rows(
+                record_run.SUBMISSIONS_PATH,
+                common.SUBMISSION_COLUMNS,
+            )
+
+        self.assertEqual(2, exit_code)
+        self.assertEqual("", stdout)
+        self.assertIn("error: Submission already exists: sub-001", stderr)
+        self.assertNotIn("Traceback", stderr)
+        self.assertEqual("running", run_rows[0]["status"])
+        self.assertEqual("", run_rows[0]["public_score"])
+        self.assertEqual(1, len(submission_rows))
+
+    def test_cli_duplicate_run_returns_error_without_traceback(self) -> None:
+        with self.temp_repo_root():
+            self.write_notebook()
+            record_run.upsert_run(self.record_args())
+
+            exit_code, stdout, stderr = self.run_cli(
+                "--run-id",
+                "run-001",
+                "--date",
+                "2026-06-03",
+                "--notebook",
+                "notebooks/13_onnx_perch_sed_temporal_residual.ipynb",
+                "--status",
+                "queued",
+            )
+
+        self.assertEqual(2, exit_code)
+        self.assertEqual("", stdout)
+        self.assertIn("error: Run already exists: run-001", stderr)
+        self.assertNotIn("Traceback", stderr)
+
+    def test_cli_missing_update_run_returns_error_without_traceback(self) -> None:
+        with self.temp_repo_root():
+            self.write_notebook()
+
+            exit_code, stdout, stderr = self.run_cli(
+                "--run-id",
+                "run-001",
+                "--date",
+                "2026-06-03",
+                "--notebook",
+                "notebooks/13_onnx_perch_sed_temporal_residual.ipynb",
+                "--status",
+                "queued",
+                "--update",
+            )
+
+        self.assertEqual(2, exit_code)
+        self.assertEqual("", stdout)
+        self.assertIn("error: Run not found: run-001", stderr)
+        self.assertNotIn("Traceback", stderr)
+
+    def test_cli_outside_notebook_path_returns_error_without_traceback(self) -> None:
+        with self.temp_repo_root():
+            exit_code, stdout, stderr = self.run_cli(
+                "--run-id",
+                "run-001",
+                "--date",
+                "2026-06-03",
+                "--notebook",
+                "../outside.ipynb",
+                "--status",
+                "queued",
+            )
+
+        self.assertEqual(2, exit_code)
+        self.assertEqual("", stdout)
+        self.assertIn("error: Path is outside repository", stderr)
+        self.assertNotIn("Traceback", stderr)
+
     @contextmanager
     def temp_repo_root(self) -> Iterator[Path]:
         temp_dir = tempfile.TemporaryDirectory(dir=common.REPO_ROOT)
@@ -95,6 +230,9 @@ class RecordRunTest(unittest.TestCase):
         *,
         status: str = "queued",
         public_score: str = "",
+        purpose: str = "smoke test",
+        outputs: str = "submission.csv",
+        notes: str = "",
     ) -> record_run.RecordArgs:
         return record_run.RecordArgs(
             run_id="run-001",
@@ -102,13 +240,13 @@ class RecordRunTest(unittest.TestCase):
             notebook="notebooks/13_onnx_perch_sed_temporal_residual.ipynb",
             kaggle_kernel_ref="tuanmnguyen/test",
             kaggle_version="1",
-            purpose="smoke test",
+            purpose=purpose,
             status=status,
             public_score=public_score,
             runtime_notes="",
             attached_inputs="",
-            outputs="submission.csv",
-            notes="",
+            outputs=outputs,
+            notes=notes,
         )
 
     def submission_args(self, *, role: str = "candidate") -> record_run.SubmissionArgs:
@@ -125,6 +263,22 @@ class RecordRunTest(unittest.TestCase):
             reproduction_notes="",
             next_action="compare",
         )
+
+    def write_notebook(self) -> None:
+        path = common.repo_path("notebooks/13_onnx_perch_sed_temporal_residual.ipynb")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{}", encoding="utf-8")
+
+    def run_cli(self, *argv: str) -> tuple[int, str, str]:
+        stdout = StringIO()
+        stderr = StringIO()
+        with (
+            patch.object(sys, "argv", ["record_run.py", *argv]),
+            patch("sys.stdout", stdout),
+            patch("sys.stderr", stderr),
+        ):
+            exit_code = record_run.main()
+        return exit_code, stdout.getvalue(), stderr.getvalue()
 
 
 if __name__ == "__main__":
