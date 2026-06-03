@@ -145,6 +145,12 @@ Result notes:
 - [Soundscape calibration diagnostics](docs/13_soundscape_calibration_diagnostics.md)
 - [Next steps](docs/06_next_steps.md)
 
+Run tracking and reproducibility records:
+
+- [Kaggle run tracker](docs/runs/README.md)
+- [Run ledger](docs/runs/runs.csv)
+- [Submission ledger](docs/runs/submissions.csv)
+
 ## 8. Repository Layout
 
 ```text

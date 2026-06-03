@@ -37,6 +37,10 @@ Use **one** active notebook slot at a time. The current lane is:
 |---|---|
 | `13_onnx_perch_sed_temporal_residual.ipynb` | Train a lightweight temporal residual model on soundscape labels, then blend it with the 0.893 calibrated champion |
 
+Kaggle CLI metadata for the active notebook lives in
+`notebooks/metadata/13_onnx_perch_sed_temporal_residual/kernel-metadata.json`.
+Record pushes and results in `docs/runs/`.
+
 Do not add separate notebooks for every public reference. Review external
 notebooks in `docs/`, then promote only the cleaned project-owned version.
 

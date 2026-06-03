@@ -457,3 +457,5 @@ Deliverables:
 - Keep direct TensorFlow Perch notebooks as protected references, not the active
   improvement lane.
 - Keep attached model artifacts and wheelhouses outside git.
+- Record Kaggle notebook executions in `docs/runs/runs.csv`, and promote only
+  meaningful leaderboard results into `docs/runs/submissions.csv`.
