@@ -1,0 +1,17 @@
+{
+  "id": "tuanmnguyen/birdclef-2026-onnx-perch-sed-temporal-residual",
+  "title": "BirdCLEF+ 2026 ONNX Perch SED Temporal Residual",
+  "code_file": "../13_onnx_perch_sed_temporal_residual.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "kaggle/competitions/birdclef-2026"
+  ],
+  "competition_sources": [
+    "birdclef-2026"
+  ],
+  "kernel_sources": []
+}
