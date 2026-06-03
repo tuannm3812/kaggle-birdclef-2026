@@ -55,14 +55,20 @@ REQUIRED_METADATA_FIELDS = [
 ]
 
 DISALLOWED_SUFFIXES = {
+    ".aac",
     ".ckpt",
     ".env",
+    ".flac",
+    ".m4a",
+    ".mp3",
     ".npy",
     ".npz",
+    ".ogg",
     ".onnx",
     ".parquet",
     ".pt",
     ".pth",
+    ".wav",
     ".zip",
 }
 
@@ -147,14 +153,27 @@ def validate_metadata(path: Path | str) -> MetadataValidation:
             if not isinstance(entry, str):
                 raise ValueError(f"{key}[{index}] must be a string")
 
-    notebook_path = (metadata_path.parent / data["code_file"]).resolve()
+    code_file_path = Path(data["code_file"])
+    if code_file_path.is_absolute():
+        raise ValueError("code_file must be relative")
+
+    notebook_path = (metadata_path.parent / code_file_path).resolve()
     notebooks_root = (REPO_ROOT / "notebooks").resolve()
+    metadata_root = (notebooks_root / "metadata").resolve()
     if not notebook_path.exists():
         raise ValueError(f"Referenced notebook does not exist: {notebook_path}")
     if notebook_path.suffix != ".ipynb":
         raise ValueError("code_file must reference an .ipynb notebook")
     if not notebook_path.is_relative_to(notebooks_root):
         raise ValueError("code_file must point inside notebooks/")
+    if (
+        metadata_path.parent.parent != metadata_root
+        or metadata_path.parent.name != notebook_path.stem
+    ):
+        raise ValueError(
+            "metadata path must be "
+            "notebooks/metadata/<notebook_stem>/kernel-metadata.json"
+        )
     ensure_allowed_tracked_paths([metadata_path, notebook_path])
     return MetadataValidation(
         metadata_path=metadata_path,
@@ -170,9 +189,11 @@ def ensure_allowed_tracked_paths(paths: Iterable[Path | str]) -> None:
         path = repo_path(raw_path)
         rel = path.relative_to(REPO_ROOT)
         parts = set(rel.parts)
-        if path.name in DISALLOWED_NAMES:
+        name = path.name.lower()
+        suffix = path.suffix.lower()
+        if name in DISALLOWED_NAMES:
             raise ValueError(f"Refusing to track credential file: {rel}")
-        if path.suffix in DISALLOWED_SUFFIXES:
+        if suffix in DISALLOWED_SUFFIXES:
             raise ValueError(f"Refusing to track artifact file: {rel}")
         if parts & DISALLOWED_PARTS:
             matched = ", ".join(sorted(parts & DISALLOWED_PARTS))
@@ -190,7 +211,22 @@ def read_csv_rows(path: Path | str, columns: list[str]) -> list[dict[str, str]]:
                 f"{relative_to_repo(csv_path)} header mismatch: "
                 f"{reader.fieldnames}"
             )
-        return [dict(row) for row in reader]
+        rows = []
+        for row in reader:
+            line_number = reader.line_num
+            if None in row:
+                raise ValueError(
+                    f"{relative_to_repo(csv_path)} line {line_number}: "
+                    "too many fields"
+                )
+            missing = [column for column in columns if row[column] is None]
+            if missing:
+                raise ValueError(
+                    f"{relative_to_repo(csv_path)} line {line_number}: "
+                    f"missing fields: {', '.join(missing)}"
+                )
+            rows.append({column: row[column] for column in columns})
+        return rows
 
 
 def write_csv_rows(
