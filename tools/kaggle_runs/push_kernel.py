@@ -76,7 +76,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.dry_run:
         return 0
-    return subprocess.run(command, cwd=common.REPO_ROOT, check=False).returncode
+    try:
+        return subprocess.run(command, cwd=common.REPO_ROOT, check=False).returncode
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

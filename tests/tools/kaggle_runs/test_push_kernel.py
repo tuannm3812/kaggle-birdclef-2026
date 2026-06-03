@@ -135,6 +135,32 @@ class PushKernelTest(unittest.TestCase):
             check=False,
         )
 
+    def test_kaggle_cli_execution_error_returns_error_without_traceback(self) -> None:
+        with self.temp_repo_root():
+            self.write_notebook("notebooks/test.ipynb")
+            self.write_metadata(
+                Path("notebooks/metadata/test/kernel-metadata.json"),
+                code_file="../../test.ipynb",
+            )
+
+            with (
+                patch.object(push_kernel.shutil, "which", return_value="/bin/kaggle"),
+                patch.object(
+                    push_kernel.subprocess,
+                    "run",
+                    side_effect=OSError("exec failed"),
+                ),
+            ):
+                exit_code, stdout, stderr = self.run_cli("notebooks/test.ipynb")
+
+        self.assertEqual(2, exit_code)
+        self.assertIn(
+            "Command: kaggle kernels push -p notebooks/metadata/test\n",
+            stdout,
+        )
+        self.assertIn("error: exec failed", stderr)
+        self.assertNotIn("Traceback", stderr)
+
     @contextmanager
     def temp_repo_root(self) -> Iterator[Path]:
         temp_dir = tempfile.TemporaryDirectory(dir=common.REPO_ROOT)
