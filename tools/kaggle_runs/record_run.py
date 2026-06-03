@@ -153,7 +153,11 @@ def submission_from_args(args: argparse.Namespace) -> dict[str, str]:
 
 def prepare_cli_rows(
     args: argparse.Namespace,
-) -> tuple[list[dict[str, str]], list[dict[str, str]] | None]:
+) -> tuple[
+    list[dict[str, str]],
+    list[dict[str, str]],
+    list[dict[str, str]] | None,
+]:
     """Validate CLI operation and prepare ledger rows before writing."""
 
     notebook_path = common.repo_path(args.notebook)
@@ -161,6 +165,7 @@ def prepare_cli_rows(
         raise ValueError(f"notebook path does not exist: {args.notebook}")
 
     run_rows = common.read_csv_rows(RUNS_PATH, common.RUN_COLUMNS)
+    original_run_rows = [dict(row) for row in run_rows]
     matching_index = next(
         (
             index
@@ -191,7 +196,28 @@ def prepare_cli_rows(
             raise ValueError(f"Submission already exists: {args.submission_id}")
         submission_rows.append(submission_from_args(args))
 
-    return run_rows, submission_rows
+    return original_run_rows, run_rows, submission_rows
+
+
+def write_cli_rows(
+    original_run_rows: list[dict[str, str]],
+    run_rows: list[dict[str, str]],
+    submission_rows: list[dict[str, str]] | None,
+) -> None:
+    """Write prepared CLI rows, rolling back runs if paired submission write fails."""
+
+    common.write_csv_rows(RUNS_PATH, common.RUN_COLUMNS, run_rows)
+    if submission_rows is None:
+        return
+    try:
+        common.write_csv_rows(
+            SUBMISSIONS_PATH,
+            common.SUBMISSION_COLUMNS,
+            submission_rows,
+        )
+    except Exception:
+        common.write_csv_rows(RUNS_PATH, common.RUN_COLUMNS, original_run_rows)
+        raise
 
 
 def parse_args() -> argparse.Namespace:
@@ -228,15 +254,9 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     try:
-        run_rows, submission_rows = prepare_cli_rows(args)
-        common.write_csv_rows(RUNS_PATH, common.RUN_COLUMNS, run_rows)
-        if submission_rows is not None:
-            common.write_csv_rows(
-                SUBMISSIONS_PATH,
-                common.SUBMISSION_COLUMNS,
-                submission_rows,
-            )
-    except ValueError as exc:
+        original_run_rows, run_rows, submission_rows = prepare_cli_rows(args)
+        write_cli_rows(original_run_rows, run_rows, submission_rows)
+    except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

@@ -145,6 +145,52 @@ class RecordRunTest(unittest.TestCase):
         self.assertEqual("", run_rows[0]["public_score"])
         self.assertEqual(1, len(submission_rows))
 
+    def test_cli_submission_write_failure_rolls_back_run_row(self) -> None:
+        with self.temp_repo_root():
+            self.write_notebook()
+            record_run.upsert_run(self.record_args(status="running"))
+            original_write_csv_rows = common.write_csv_rows
+
+            def write_with_submission_failure(path, columns, rows):
+                if path == record_run.SUBMISSIONS_PATH:
+                    raise OSError("submission write failed")
+                original_write_csv_rows(path, columns, rows)
+
+            with patch.object(
+                record_run.common,
+                "write_csv_rows",
+                side_effect=write_with_submission_failure,
+            ):
+                exit_code, stdout, stderr = self.run_cli(
+                    "--run-id",
+                    "run-001",
+                    "--date",
+                    "2026-06-03",
+                    "--notebook",
+                    "notebooks/13_onnx_perch_sed_temporal_residual.ipynb",
+                    "--status",
+                    "complete",
+                    "--public-score",
+                    "0.894",
+                    "--update",
+                    "--submission-id",
+                    "sub-002",
+                )
+
+            run_rows = common.read_csv_rows(record_run.RUNS_PATH, common.RUN_COLUMNS)
+            submission_rows = common.read_csv_rows(
+                record_run.SUBMISSIONS_PATH,
+                common.SUBMISSION_COLUMNS,
+            )
+
+        self.assertEqual(2, exit_code)
+        self.assertEqual("", stdout)
+        self.assertIn("error: submission write failed", stderr)
+        self.assertNotIn("Traceback", stderr)
+        self.assertEqual("running", run_rows[0]["status"])
+        self.assertEqual("", run_rows[0]["public_score"])
+        self.assertEqual([], submission_rows)
+
     def test_cli_duplicate_run_returns_error_without_traceback(self) -> None:
         with self.temp_repo_root():
             self.write_notebook()
