@@ -974,7 +974,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("notebook", help="Notebook path under notebooks/")
     parser.add_argument(
         "--metadata",
-        help="Metadata path. Defaults to notebooks/metadata/<stem>.kernel-metadata.json",
+        help="Metadata path. Defaults to notebooks/metadata/<stem>/kernel-metadata.json",
     )
     parser.add_argument(
         "--dry-run",
@@ -988,11 +988,7 @@ def default_metadata_for_notebook(notebook: str) -> Path:
     """Return the default metadata path for a notebook path."""
 
     notebook_path = Path(notebook)
-    return (
-        Path("notebooks")
-        / "metadata"
-        / f"{notebook_path.stem}.kernel-metadata.json"
-    )
+    return Path("notebooks") / "metadata" / notebook_path.stem / "kernel-metadata.json"
 
 
 def build_command(metadata_path: Path) -> list[str]:
