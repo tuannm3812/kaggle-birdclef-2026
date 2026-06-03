@@ -1,6 +1,9 @@
 """Discovery entrypoint for Kaggle metadata validation tests."""
 
-from tests.tools.kaggle_runs.test_validate_metadata import ValidateMetadataTest
 
+def load_tests(loader, tests, pattern):
+    """Load nested metadata validation tests for unittest discovery."""
 
-__all__ = ["ValidateMetadataTest"]
+    from tests.tools.kaggle_runs import test_validate_metadata
+
+    return loader.loadTestsFromModule(test_validate_metadata)
