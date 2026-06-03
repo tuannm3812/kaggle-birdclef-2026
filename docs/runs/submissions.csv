@@ -1,0 +1,7 @@
+submission_id,run_id,date,notebook,public_score,role,is_protected,attached_inputs,artifact_outputs,reproduction_notes,next_action
+effnet_b0_v9,,2026-06-03,notebooks/02_effnet_b0.ipynb,0.646,protected_baseline,true,See docs/04_effnet_b0_results.md,,Protected PyTorch fallback; exact Kaggle version and inputs should be filled when reproduced,Keep unchanged
+perch_v2_v14,,2026-06-03,notebooks/04_perch_v2_submit.ipynb,0.770,protected_baseline,true,See docs/05_perch_v2_results.md,,Protected Perch v2 reference; exact Kaggle version and inputs should be filled when reproduced,Keep unchanged
+onnx_sed_v2,,2026-06-03,notebooks/05_onnx_sed_submit.ipynb,0.822,protected_baseline,true,See docs/09_onnx_sed_results.md,,Protected ONNX SED baseline,Keep unchanged
+onnx_perch_sed_exact_v2,,2026-06-03,notebooks/archive/07_onnx_perch_sed_blend.ipynb,0.890,protected_baseline,true,See docs/11_onnx_perch_sed_blend_results.md,,Historical exact-mapped ONNX Perch plus SED blend,Keep archived
+onnx_perch_sed_proxy6_v1,,2026-06-03,notebooks/archive/09_onnx_perch_sed_blend_proxy6.ipynb,0.892,protected_baseline,true,See docs/11_onnx_perch_sed_blend_results.md,,Historical narrow proxy-mapped blend,Keep archived
+onnx_perch_sed_calibrated_v2,,2026-06-03,notebooks/10_onnx_perch_sed_soundscape_calibrated.ipynb,0.893,champion,true,See docs/13_soundscape_calibration_diagnostics.md,soundscape_blend_calibration.csv,Current protected champion,Keep unchanged unless a stronger notebook is promoted
