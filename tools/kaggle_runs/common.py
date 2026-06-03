@@ -75,6 +75,7 @@ DISALLOWED_SUFFIXES = {
 DISALLOWED_NAMES = {"kaggle.json"}
 DISALLOWED_PARTS = {
     "artifacts",
+    "credentials",
     "data",
     "kaggle",
     "local_artifacts",
@@ -188,7 +189,7 @@ def ensure_allowed_tracked_paths(paths: Iterable[Path | str]) -> None:
     for raw_path in paths:
         path = repo_path(raw_path)
         rel = path.relative_to(REPO_ROOT)
-        parts = set(rel.parts)
+        parts = {part.lower() for part in rel.parts}
         name = path.name.lower()
         suffix = path.suffix.lower()
         if name in DISALLOWED_NAMES:
