@@ -128,6 +128,12 @@ def validate_metadata(path: Path | str) -> MetadataValidation:
             f"{relative_to_repo(metadata_path)} missing fields: "
             f"{', '.join(missing)}"
         )
+    for key in ("id", "title", "code_file"):
+        if not isinstance(data[key], str):
+            raise ValueError(f"{key} must be a string")
+    for key in ("is_private", "enable_gpu", "enable_internet"):
+        if not isinstance(data[key], bool):
+            raise ValueError(f"{key} must be a bool")
     if metadata_path.name != "kernel-metadata.json":
         raise ValueError("metadata file must be named kernel-metadata.json")
     if data["language"] != "python":
