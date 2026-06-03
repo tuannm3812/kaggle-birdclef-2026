@@ -18,7 +18,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("metadata_path", type=Path)
     args = parser.parse_args(argv)
 
-    result = validate_metadata(args.metadata_path)
+    try:
+        result = validate_metadata(args.metadata_path)
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     print(f"Metadata: {relative_to_repo(result.metadata_path)}")
     print(f"Notebook: {relative_to_repo(result.notebook_path)}")
     print(f"Kernel: {result.kernel_ref}")

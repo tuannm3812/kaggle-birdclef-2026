@@ -6,10 +6,12 @@ import json
 import tempfile
 import unittest
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stderr
+from io import StringIO
 from pathlib import Path
 
 from tools.kaggle_runs import common
+from tools.kaggle_runs import validate_metadata as validate_metadata_cli
 
 
 class ValidateMetadataTest(unittest.TestCase):
@@ -81,6 +83,19 @@ class ValidateMetadataTest(unittest.TestCase):
                 r"dataset_sources\[0\] must be a string",
             ):
                 common.validate_metadata(metadata_path)
+
+    def test_cli_validation_error_returns_exit_2_without_traceback(self) -> None:
+        stderr = StringIO()
+
+        with redirect_stderr(stderr):
+            exit_code = validate_metadata_cli.main(["../outside.json"])
+
+        self.assertEqual(2, exit_code)
+        self.assertIn(
+            "error: Path is outside repository: ../outside.json",
+            stderr.getvalue(),
+        )
+        self.assertNotIn("Traceback", stderr.getvalue())
 
     @contextmanager
     def temp_repo_root(self) -> Iterator[Path]:
