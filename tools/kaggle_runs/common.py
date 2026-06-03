@@ -140,12 +140,12 @@ def validate_metadata(path: Path | str) -> MetadataValidation:
         raise ValueError("language must be 'python'")
     if data["kernel_type"] != "notebook":
         raise ValueError("kernel_type must be 'notebook'")
-    if not isinstance(data["dataset_sources"], list):
-        raise ValueError("dataset_sources must be a list")
-    if not isinstance(data["competition_sources"], list):
-        raise ValueError("competition_sources must be a list")
-    if not isinstance(data["kernel_sources"], list):
-        raise ValueError("kernel_sources must be a list")
+    for key in ("dataset_sources", "competition_sources", "kernel_sources"):
+        if not isinstance(data[key], list):
+            raise ValueError(f"{key} must be a list")
+        for index, entry in enumerate(data[key]):
+            if not isinstance(entry, str):
+                raise ValueError(f"{key}[{index}] must be a string")
 
     notebook_path = (metadata_path.parent / data["code_file"]).resolve()
     notebooks_root = (REPO_ROOT / "notebooks").resolve()
@@ -203,5 +203,10 @@ def write_csv_rows(
     with csv_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns)
         writer.writeheader()
+        expected = set(columns)
         for row in rows:
+            extra = set(row) - expected
+            if extra:
+                extra_columns = ", ".join(sorted(extra))
+                raise ValueError(f"Unexpected columns in row: {extra_columns}")
             writer.writerow({column: row.get(column, "") for column in columns})
