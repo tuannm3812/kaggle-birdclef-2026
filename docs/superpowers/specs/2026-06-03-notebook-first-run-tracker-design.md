@@ -152,6 +152,8 @@ python tools/kaggle_runs/push_kernel.py \
   notebooks/13_onnx_perch_sed_temporal_residual.ipynb
 
 python tools/kaggle_runs/record_run.py \
+  --run-id 13_temporal_residual_v1 \
+  --date 2026-06-03 \
   --notebook notebooks/13_onnx_perch_sed_temporal_residual.ipynb \
   --status pushed
 ```
