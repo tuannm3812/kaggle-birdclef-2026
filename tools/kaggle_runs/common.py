@@ -199,14 +199,22 @@ def write_csv_rows(
     """Write rows with a stable CSV header."""
 
     csv_path = repo_path(path)
+    expected = set(columns)
+    for row in rows:
+        extra = set(row) - expected
+        if extra:
+            extra_columns = ", ".join(sorted(extra))
+            raise ValueError(f"Unexpected columns in row: {extra_columns}")
+
     csv_path.parent.mkdir(parents=True, exist_ok=True)
-    with csv_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=columns)
-        writer.writeheader()
-        expected = set(columns)
-        for row in rows:
-            extra = set(row) - expected
-            if extra:
-                extra_columns = ", ".join(sorted(extra))
-                raise ValueError(f"Unexpected columns in row: {extra_columns}")
-            writer.writerow({column: row.get(column, "") for column in columns})
+    tmp_path = csv_path.with_suffix(csv_path.suffix + ".tmp")
+    try:
+        with tmp_path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=columns)
+            writer.writeheader()
+            for row in rows:
+                writer.writerow({column: row.get(column, "") for column in columns})
+        tmp_path.replace(csv_path)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
