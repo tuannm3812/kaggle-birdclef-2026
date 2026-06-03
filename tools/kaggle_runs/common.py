@@ -1,0 +1,201 @@
+"""Shared helpers for Kaggle run tracking tools."""
+
+from __future__ import annotations
+
+import csv
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+RUN_COLUMNS = [
+    "run_id",
+    "date",
+    "notebook",
+    "kaggle_kernel_ref",
+    "kaggle_version",
+    "purpose",
+    "status",
+    "public_score",
+    "runtime_notes",
+    "attached_inputs",
+    "outputs",
+    "notes",
+]
+
+SUBMISSION_COLUMNS = [
+    "submission_id",
+    "run_id",
+    "date",
+    "notebook",
+    "public_score",
+    "role",
+    "is_protected",
+    "attached_inputs",
+    "artifact_outputs",
+    "reproduction_notes",
+    "next_action",
+]
+
+REQUIRED_METADATA_FIELDS = [
+    "id",
+    "title",
+    "code_file",
+    "language",
+    "kernel_type",
+    "is_private",
+    "enable_gpu",
+    "enable_internet",
+    "dataset_sources",
+    "competition_sources",
+    "kernel_sources",
+]
+
+DISALLOWED_SUFFIXES = {
+    ".ckpt",
+    ".env",
+    ".npy",
+    ".npz",
+    ".onnx",
+    ".parquet",
+    ".pt",
+    ".pth",
+    ".zip",
+}
+
+DISALLOWED_NAMES = {"kaggle.json"}
+DISALLOWED_PARTS = {
+    "artifacts",
+    "data",
+    "kaggle",
+    "local_artifacts",
+    "models",
+    "outputs",
+}
+
+
+@dataclass(frozen=True)
+class MetadataValidation:
+    """Result from validating a Kaggle metadata file."""
+
+    metadata_path: Path
+    notebook_path: Path
+    kernel_ref: str
+
+
+def repo_path(path: Path | str) -> Path:
+    """Return an absolute path inside the repository."""
+
+    candidate = Path(path)
+    if not candidate.is_absolute():
+        candidate = REPO_ROOT / candidate
+    resolved = candidate.resolve()
+    try:
+        resolved.relative_to(REPO_ROOT)
+    except ValueError as exc:
+        raise ValueError(f"Path is outside repository: {path}") from exc
+    return resolved
+
+
+def relative_to_repo(path: Path) -> str:
+    """Return a POSIX relative path from the repository root."""
+
+    return path.resolve().relative_to(REPO_ROOT).as_posix()
+
+
+def load_json(path: Path | str) -> dict:
+    """Load a JSON object from disk."""
+
+    metadata_path = repo_path(path)
+    with metadata_path.open(encoding="utf-8") as handle:
+        data = json.load(handle)
+    if not isinstance(data, dict):
+        raise ValueError(f"{metadata_path} must contain a JSON object")
+    return data
+
+
+def validate_metadata(path: Path | str) -> MetadataValidation:
+    """Validate Kaggle kernel metadata and its notebook reference."""
+
+    metadata_path = repo_path(path)
+    data = load_json(metadata_path)
+    missing = [key for key in REQUIRED_METADATA_FIELDS if key not in data]
+    if missing:
+        raise ValueError(
+            f"{relative_to_repo(metadata_path)} missing fields: "
+            f"{', '.join(missing)}"
+        )
+    if metadata_path.name != "kernel-metadata.json":
+        raise ValueError("metadata file must be named kernel-metadata.json")
+    if data["language"] != "python":
+        raise ValueError("language must be 'python'")
+    if data["kernel_type"] != "notebook":
+        raise ValueError("kernel_type must be 'notebook'")
+    if not isinstance(data["dataset_sources"], list):
+        raise ValueError("dataset_sources must be a list")
+    if not isinstance(data["competition_sources"], list):
+        raise ValueError("competition_sources must be a list")
+    if not isinstance(data["kernel_sources"], list):
+        raise ValueError("kernel_sources must be a list")
+
+    notebook_path = (metadata_path.parent / data["code_file"]).resolve()
+    notebooks_root = (REPO_ROOT / "notebooks").resolve()
+    if not notebook_path.exists():
+        raise ValueError(f"Referenced notebook does not exist: {notebook_path}")
+    if notebook_path.suffix != ".ipynb":
+        raise ValueError("code_file must reference an .ipynb notebook")
+    if not notebook_path.is_relative_to(notebooks_root):
+        raise ValueError("code_file must point inside notebooks/")
+    ensure_allowed_tracked_paths([metadata_path, notebook_path])
+    return MetadataValidation(
+        metadata_path=metadata_path,
+        notebook_path=notebook_path,
+        kernel_ref=str(data["id"]),
+    )
+
+
+def ensure_allowed_tracked_paths(paths: Iterable[Path | str]) -> None:
+    """Reject credential, data, model, and bulky artifact paths."""
+
+    for raw_path in paths:
+        path = repo_path(raw_path)
+        rel = path.relative_to(REPO_ROOT)
+        parts = set(rel.parts)
+        if path.name in DISALLOWED_NAMES:
+            raise ValueError(f"Refusing to track credential file: {rel}")
+        if path.suffix in DISALLOWED_SUFFIXES:
+            raise ValueError(f"Refusing to track artifact file: {rel}")
+        if parts & DISALLOWED_PARTS:
+            matched = ", ".join(sorted(parts & DISALLOWED_PARTS))
+            raise ValueError(f"Refusing to track ignored path {rel}: {matched}")
+
+
+def read_csv_rows(path: Path | str, columns: list[str]) -> list[dict[str, str]]:
+    """Read CSV rows and verify the header."""
+
+    csv_path = repo_path(path)
+    with csv_path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        if reader.fieldnames != columns:
+            raise ValueError(
+                f"{relative_to_repo(csv_path)} header mismatch: "
+                f"{reader.fieldnames}"
+            )
+        return [dict(row) for row in reader]
+
+
+def write_csv_rows(
+    path: Path | str, columns: list[str], rows: list[dict[str, str]]
+) -> None:
+    """Write rows with a stable CSV header."""
+
+    csv_path = repo_path(path)
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with csv_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({column: row.get(column, "") for column in columns})
