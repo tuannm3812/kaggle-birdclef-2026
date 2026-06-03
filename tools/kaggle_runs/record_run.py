@@ -83,7 +83,9 @@ def append_submission(args: SubmissionArgs) -> None:
     common.write_csv_rows(SUBMISSIONS_PATH, common.SUBMISSION_COLUMNS, rows)
 
 
-def main(argv: list[str] | None = None) -> int:
+def parse_args() -> argparse.Namespace:
+    """Parse CLI arguments."""
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--date", required=True)
@@ -104,12 +106,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--artifact-outputs", default="")
     parser.add_argument("--reproduction-notes", default="")
     parser.add_argument("--next-action", default="")
-    args = parser.parse_args(argv)
+    args = parser.parse_args()
 
     notebook_path = common.repo_path(args.notebook)
     if not notebook_path.exists():
         parser.error(f"notebook path does not exist: {args.notebook}")
+    return args
 
+
+def main() -> int:
+    args = parse_args()
     record_args = RecordArgs(
         run_id=args.run_id,
         date=args.date,
