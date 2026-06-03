@@ -77,10 +77,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         return 0
     try:
-        return subprocess.run(command, cwd=common.REPO_ROOT, check=False).returncode
+        completed = subprocess.run(command, cwd=common.REPO_ROOT, check=False)
     except OSError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    if completed.returncode != 0:
+        print(
+            f"error: Kaggle CLI failed with exit code {completed.returncode}",
+            file=sys.stderr,
+        )
+        return 2
+    return 0
 
 
 if __name__ == "__main__":

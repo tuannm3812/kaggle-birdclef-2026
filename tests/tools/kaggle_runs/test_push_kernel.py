@@ -98,7 +98,7 @@ class PushKernelTest(unittest.TestCase):
         self.assertEqual("", stdout)
         self.assertEqual("error: Kaggle CLI not found on PATH\n", stderr)
 
-    def test_runs_kaggle_cli_and_returns_subprocess_code(self) -> None:
+    def test_kaggle_cli_failure_returns_local_error(self) -> None:
         with self.temp_repo_root() as repo_root:
             self.write_notebook("notebooks/test.ipynb")
             self.write_metadata(
@@ -117,12 +117,12 @@ class PushKernelTest(unittest.TestCase):
             ):
                 exit_code, stdout, stderr = self.run_cli("notebooks/test.ipynb")
 
-        self.assertEqual(7, exit_code)
+        self.assertEqual(2, exit_code)
         self.assertIn(
             "Command: kaggle kernels push -p notebooks/metadata/test\n",
             stdout,
         )
-        self.assertEqual("", stderr)
+        self.assertEqual("error: Kaggle CLI failed with exit code 7\n", stderr)
         run.assert_called_once_with(
             [
                 "kaggle",
@@ -134,6 +134,32 @@ class PushKernelTest(unittest.TestCase):
             cwd=repo_root,
             check=False,
         )
+
+    def test_kaggle_cli_success_returns_zero(self) -> None:
+        with self.temp_repo_root():
+            self.write_notebook("notebooks/test.ipynb")
+            self.write_metadata(
+                Path("notebooks/metadata/test/kernel-metadata.json"),
+                code_file="../../test.ipynb",
+            )
+            completed = subprocess_completed(returncode=0)
+
+            with (
+                patch.object(push_kernel.shutil, "which", return_value="/bin/kaggle"),
+                patch.object(
+                    push_kernel.subprocess,
+                    "run",
+                    return_value=completed,
+                ),
+            ):
+                exit_code, stdout, stderr = self.run_cli("notebooks/test.ipynb")
+
+        self.assertEqual(0, exit_code)
+        self.assertIn(
+            "Command: kaggle kernels push -p notebooks/metadata/test\n",
+            stdout,
+        )
+        self.assertEqual("", stderr)
 
     def test_kaggle_cli_execution_error_returns_error_without_traceback(self) -> None:
         with self.temp_repo_root():
